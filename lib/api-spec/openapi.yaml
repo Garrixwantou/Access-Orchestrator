@@ -3,20 +3,29 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RPA Onboarding/Offboarding Automation API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User management
+  - name: platforms
+    description: Platform configuration
+  - name: tasks
+    description: Automation task tracking
+  - name: logs
+    description: Automation logs
+  - name: dashboard
+    description: Dashboard statistics
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,165 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all managed users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Onboard a new user (triggers RPA)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created and onboarding task launched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Offboard a user (triggers RPA)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Offboarding task launched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /platforms:
+    get:
+      operationId: listPlatforms
+      tags: [platforms]
+      summary: List available platforms
+      responses:
+        "200":
+          description: Platform list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Platform"
+
+  /tasks:
+    get:
+      operationId: listTasks
+      tags: [tasks]
+      summary: List all automation tasks
+      responses:
+        "200":
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Task"
+
+  /tasks/{id}:
+    get:
+      operationId: getTask
+      tags: [tasks]
+      summary: Get task details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Task details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+
+  /logs:
+    get:
+      operationId: listLogs
+      tags: [logs]
+      summary: List automation execution logs
+      parameters:
+        - name: taskId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get dashboard summary statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +199,134 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        department:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+          enum: [pending, active, offboarded]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required: [id, firstName, lastName, email, department, role, status, createdAt, updatedAt]
+
+    UserInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+        department:
+          type: string
+        role:
+          type: string
+      required: [firstName, lastName, email, department, role]
+
+    Platform:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum: [email, storage, messaging, crm]
+        url:
+          type: string
+        icon:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive]
+        description:
+          type: string
+      required: [id, name, type, url, icon, status, description]
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [onboarding, offboarding]
+        userId:
+          type: integer
+        userName:
+          type: string
+        status:
+          type: string
+          enum: [queued, running, completed, failed]
+        platformsTotal:
+          type: integer
+        platformsDone:
+          type: integer
+        startedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, type, userId, userName, status, platformsTotal, platformsDone, createdAt]
+
+    LogEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        taskId:
+          type: integer
+        platform:
+          type: string
+        action:
+          type: string
+        level:
+          type: string
+          enum: [info, success, warning, error]
+        message:
+          type: string
+        createdAt:
+          type: string
+      required: [id, taskId, platform, action, level, message, createdAt]
+
+    DashboardStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        offboardedUsers:
+          type: integer
+        totalTasks:
+          type: integer
+        runningTasks:
+          type: integer
+        completedTasks:
+          type: integer
+        failedTasks:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/LogEntry"
+      required: [totalUsers, activeUsers, offboardedUsers, totalTasks, runningTasks, completedTasks, failedTasks, recentActivity]
